@@ -28,6 +28,23 @@ services:
 
   # ---- Central MLflow Tracking Server ----
   mlflow-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: churn-prediction-env
+    container_name: mlflow_server
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - mlruns_data:/mlruns
+    command: >
+      mlflow server
+      --backend-store-uri postgresql://mlflow:mlflow@postgres/mlflow
+      --default-artifact-root /mlruns
+      --host 0.0.0.0
     
   # ---- Pipeline Runner ----
   pipeline-runner:
@@ -49,6 +66,27 @@ services:
 
   # ---- Model Server ----
   model-server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: churn-prediction-env
+    container_name: churn_model_server
+    ports:
+      - "5001:5001"
+    depends_on:
+      mlflow-server:
+        condition: service_started
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow-server:5000
+      MLFLOW_MODEL_URI: models:/ChurnModel/Production
+    volumes:
+      - mlruns_data:/mlruns
+    command: >
+      mlflow models serve
+      --model-uri models:/ChurnModel/Production
+      --host 0.0.0.0
+      --port 5001
+      --no-conda
     
 volumes:
   postgres_data:
