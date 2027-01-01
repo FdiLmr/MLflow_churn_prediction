@@ -17,9 +17,12 @@ EXPERIMENT_NAME = "Churn_Prediction_Basic"
 
 def get_latest_run_id():
     try:
-        # Insert your code here
         # Search for the latest run in the experiment
-       
+        last_run = mlflow.search_runs(
+            experiment_names=[EXPERIMENT_NAME],
+            order_by=["start_time DESC"],
+            max_results=1,
+        )
         if not last_run.empty:
             return last_run.iloc[0].run_id
     except Exception:
@@ -49,8 +52,25 @@ def evaluate():
     
     print(f"Evaluating model: {model_uri}")
 
-    # Insert your code here
     # Ensure we log to the same experiment as training
+    mlflow.set_experiment(EXPERIMENT_NAME)
+
+    with mlflow.start_run(run_name="Model_Evaluation"):
+        result = mlflow.evaluate(
+            model=model_uri,
+            data=eval_data,
+            targets="Churn",
+            model_type="classifier",
+            evaluators=["default"],
+        )
+
+    metrics = {
+        key: result.metrics[key]
+        for key in ("accuracy_score", "f1_score", "roc_auc")
+        if key in result.metrics
+    }
+    print("\nEvaluation metrics logged to MLflow:")
+    print(metrics)
 
 
 if __name__ == "__main__":
