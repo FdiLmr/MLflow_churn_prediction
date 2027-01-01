@@ -45,6 +45,7 @@ services:
       --backend-store-uri postgresql://mlflow:mlflow@postgres/mlflow
       --default-artifact-root /mlruns
       --host 0.0.0.0
+      --allowed-hosts "*"
     
   # ---- Pipeline Runner ----
   pipeline-runner:
